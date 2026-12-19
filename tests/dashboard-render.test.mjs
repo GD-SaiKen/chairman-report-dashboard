@@ -111,6 +111,18 @@ test("overview leads with report digest and a prominent same-site full report li
   } finally { uninstall(); }
 });
 
+test("weekly overview keeps explicit demand counts separate from extracted table rows", () => {
+  const uninstall = installDom();
+  try {
+    const snapshot = buildImportSnapshot();
+    snapshot.overview.report = { title:"周报", sourceMetrics:{validDemands:544, businessRuns:0} };
+    const html = serialize(renderOverview(snapshot));
+    assert.match(html, /有效需求<\/span><strong[^>]*>544</);
+    assert.match(html, /业务运行<\/span><strong[^>]*>0</);
+    assert.equal(snapshot.demands.demands.length,1);
+  } finally { uninstall(); }
+});
+
 test("overview identifies available data sources without presenting reconciliation as usage", () => {
   const uninstall = installDom();
   try {

@@ -14,6 +14,7 @@ function pair(left, right) {
 
 export function renderDepartments(snapshot, query = {}) {
   const departments = snapshot.departments?.departments || [];
+  const usersLabel = snapshot.overview?.report?.sourceMetrics?.effectiveUsers != null ? "有效使用者" : "活跃人数";
   const selected = departments.find((item) => item.id === query.department);
   const rows = departments.map((item) => [
     // 部门名是下钻入口，否则 ?department= 路径没有任何可达方式
@@ -29,7 +30,7 @@ export function renderDepartments(snapshot, query = {}) {
   ]);
   return h("div", { class: "dashboard-page" },
     section("部门 AI 采用", "按部门比较，点击部门名后进入实名下钻",
-      panel("部门排序", `${departments.length} 个活跃部门`, table(["部门", "活跃人数", "新增 / 复用", "有效需求", "有效 Token", "活跃能力", "成功产出"], rows))),
+      panel("部门排序", `${departments.length} 个活跃部门`, table(["部门", usersLabel, "新增 / 复用", "有效需求", "有效 Token", "活跃能力", "成功产出"], rows))),
     selected ? renderDepartmentDetail(selected) : h("p", { class: "dash-hint", text: "选择一个部门查看团队、人员和主要需求主题。" })
   );
 }

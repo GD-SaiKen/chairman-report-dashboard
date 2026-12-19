@@ -1,0 +1,16 @@
+# 合并到报告站 HTTPS server 中。仅此精确路径由 Node 验证专用密钥。
+# /daily/、/api/daily 和 /api/daily/{date} 等继续沿用原登录网关。
+location = /api/daily/publish {
+    auth_basic off;
+    auth_request off;
+    client_max_body_size 10m;
+    proxy_pass http://127.0.0.1:5175/api/daily/publish;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Daily-Token $http_x_daily_token;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_cache off;
+    proxy_intercept_errors off;
+}

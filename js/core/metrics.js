@@ -80,14 +80,18 @@ export function summarizeCapabilities(capabilities = [], runs = []) {
   // 周报只给「调用次数 / 真失败」这类汇总，没有逐次运行记录：
   // 此时用能力资产自带的汇总量算成功率，而不是留空或拿 0 条运行当 0 次。
   if (!runs.length) {
-    const withRuns = capabilities.filter((item) => Number.isFinite(Number(item.runs)));
+    const known = value => value != null && value !== "" && Number.isFinite(Number(value));
+    const withRuns = capabilities.filter((item) => known(item.runs));
     if (withRuns.length) {
       result.runs = withRuns.reduce((total, item) => total + Number(item.runs), 0);
-      result.successes = withRuns.reduce((total, item) => total + (Number.isFinite(Number(item.successes)) ? Number(item.successes) : 0), 0);
-      result.failures = withRuns.reduce((total, item) => total + (Number.isFinite(Number(item.failures)) ? Number(item.failures) : 0), 0);
+      for (const key of ["successes", "failures", "outputs"]) {
+        result[key] = withRuns.every(item => known(item[key]) || Number(item.runs) === 0)
+          ? withRuns.reduce((total, item) => total + Number(item[key] || 0), 0)
+          : null;
+      }
     }
   }
-  result.successRate = result.runs ? result.successes / result.runs : null;
+  result.successRate = result.runs && result.successes != null ? result.successes / result.runs : null;
   return result;
 }
 

@@ -178,7 +178,7 @@ function extractCapabilities(tables, result, sourceFileId) {
       const failures = table.roles.failures ? parseQuantity(cellAt(row, table.roles.failures), 1) : null;
       const failRate = table.roles.failRate ? parseRate(cellAt(row, table.roles.failRate)) : null;
       result.capabilityCandidates.push({
-        type: null,
+          type: /^(agent|智能体)$/i.test(table.roles.capability.header.trim()) ? "agent" : null,
         name,
         runs,
         failures,

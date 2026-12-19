@@ -1,0 +1,7 @@
+{
+  "name": "workbuddy-daily-report",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test integration.mjs http-integration.mjs" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.26.0", "zod": "^4.3.0" }
+}

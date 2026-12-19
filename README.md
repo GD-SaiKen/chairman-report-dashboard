@@ -1,5 +1,9 @@
 # 信息部报告站
 
+[报告中心](index.html) 并列展示最新的 [开发日报](daily/index.html) 和 [信息部周报](weekly.html)。日报按产品或作者浏览提交，周报按期次阅读导读、专题和全文。WorkBuddy 通过本机 MCP 将 Git 开发日报直接发布到日报栏目。安装步骤、机器鉴权和任务指令见 [日报部署与验证](docs/daily-workbuddy.md)。
+
+本机推荐使用 Docker Desktop。在项目根目录执行 `docker compose up -d --build --wait`，访问 [周报](http://127.0.0.1:5175/) 或 [开发日报](http://127.0.0.1:5175/daily/)。MCP 在本机 5176 端口运行。首次启动会生成独立的本机访问密钥，请按 [Docker Desktop 接入说明](docs/daily-workbuddy.md#docker-desktop) 配置日报目录和 WorkBuddy。该环境与 ECS 数据独立。
+
 信息部周报的**一屏导读**：首屏只给本期结论、关键进展、待关注与关键数字，点「阅读全文」进入同域名 HTML 全文；历史期次用页首下拉切换，五个专题（部门采用 / 需求机会 / Skills & Agents / Token 效率 / AI 前沿雷达）留给需要核对数字时下钻。
 
 新一期走 `/manage/import/`：上传单文件 HTML → 解析出带原文证据的导读候选 → 审核人编辑、舍弃、排序 → 批准 → 原子发布。全文落到 `reports/{期次}-{版本}/index.html`，导读写入 `overview.digest`，manifest 自动登记。没有后台时也可按第六节手工接入历史期次。
@@ -92,7 +96,8 @@ npm run snapshot:validate -- --period 2026-01-05   # 示例期次
 
 ```
 chairman-report-dashboard/
-├─ index.html            # 语义化外壳 + 内联图标 sprite（无内联样式与脚本）
+├─ index.html            # 日报、周报双入口
+├─ weekly.html           # 周报导读、专题和内联图标
 ├─ css/
 │  ├─ tokens.css         # 设计令牌：色板 / 字阶 / 间距 / 圆角 / 阴影 / 动效 + 暗色覆盖
 │  ├─ app.css            # Reset → Base → A11y 工具类 → 布局 → 组件 → 状态 → 动效 → 响应式
@@ -267,7 +272,7 @@ reports/{YYYY-MM-DD}_{YYYY-MM-DD}/
 
 ### 6.3 接入后自检
 
-- `npm start` 打开首页，期次下拉能选到新期。
+- `npm start` 打开首页，确认最新周报的日期和指标，在周报页的期次下拉中选择新期。
 - 「阅读全文」能打开本站 `index.html`，并可返回导读。
 - 旧期仍保留在 `periods` 中；浏览器会记住上次选择的期次。
 
@@ -298,7 +303,7 @@ ssh -T git@github.com-chairman-report
 
 ## 七、专题数据与快照契约
 
-首页是报告导读，下面五个专题：部门 AI 采用、AI 需求机会、Skills & Agents、Token 效率、AI 前沿雷达。数据由 `data/manifest.json` 按期次加载，专题快照位于 `data/snapshots/{period}/`；`reports/` 保留用于全文回溯。
+周报页 `/weekly.html` 提供报告导读和五个专题，涵盖部门 AI 采用、AI 需求机会、Skills & Agents、Token 效率和 AI 前沿雷达。数据由 `data/manifest.json` 按期次加载，专题快照位于 `data/snapshots/{period}/`，`reports/` 保留用于全文回溯。
 
 七个快照文件的结构由 `js/core/snapshot-contract.js` 单点定义：`snapshot:build` 与导入发布两端都只负责归一化输入，产出必然一致。契约的硬规矩是**缺失一律 `null`，绝不补 0**——原始消息数（去重前）这类无法从条目推导的指标留空，页面显示「—」并由质量报告标记，避免管理层把「没数据」读成「真的是 0」。
 

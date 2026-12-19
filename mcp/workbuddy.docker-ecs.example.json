@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "chairman-daily": {
+      "command": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+      "args": [
+        "--context", "desktop-linux",
+        "run", "--rm", "-i", "--pull=never", "--read-only",
+        "--cap-drop=ALL", "--security-opt=no-new-privileges",
+        "--mount", "type=bind,source=C:\\Users\\ch\\deepseek-harness\\reports,target=/inbox,readonly",
+        "--mount", "type=bind,source=C:\\Users\\ch\\.config\\chairman-daily.env,target=/run/ecs.env,readonly",
+        "-e", "DAILY_REPORT_DIR=/inbox",
+        "-e", "DAILY_BASE_URL=https://report.globalsino.com.cn",
+        "chairman-report-mcp:local", "node", "--env-file=/run/ecs.env", "server.mjs"
+      ],
+      "disabled": false
+    }
+  }
+}

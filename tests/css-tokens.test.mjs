@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
  */
 
 const TOKENS = new URL("../css/tokens.css", import.meta.url);
-const COMPONENTS = ["../css/app.css", "../css/dashboard.css", "../css/report-return.css"];
+const COMPONENTS = ["../css/app.css", "../css/dashboard.css", "../css/report-return.css", "../css/daily.css", "../css/home.css"];
 
 /** 逐个元素注入的错峰变量，带 fallback 属于合法用法 */
 const PER_ELEMENT = new Set(["--i"]);

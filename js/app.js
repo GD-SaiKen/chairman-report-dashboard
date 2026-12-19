@@ -103,7 +103,7 @@ function renderReady(state) {
   /* 侧栏：品牌 / 锚点 / 报告入口 */
   mount(
     refs.sidebar,
-    renderBrand(manifest.site),
+    renderBrand({title:"信息部周报", subtitle:"周报导读与专题数据"}),
     renderNav(state.route),
     renderSidebarFoot(period, qualityBadge(quality))
   );
@@ -239,6 +239,9 @@ function onPeriodChange(event) {
   const manifest = store.get().manifest;
   const next = manifest?.periods.find((p) => p.id === nextId);
   if (!next) return;
+  const url = new URL(location.href);
+  url.searchParams.set("period", nextId);
+  history.replaceState(null, "", url);
 
   try {
     localStorage.setItem(STORAGE.period, nextId);
@@ -367,6 +370,8 @@ function bindOnce() {
 }
 
 function readSavedPeriod(manifest) {
+  const specified = new URLSearchParams(location.search).get("period");
+  if (manifest.periods.some(p => p.id === specified)) return specified;
   let saved = null;
   try {
     saved = localStorage.getItem(STORAGE.period);

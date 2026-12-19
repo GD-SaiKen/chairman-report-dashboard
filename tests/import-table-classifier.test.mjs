@@ -27,6 +27,13 @@ test("recognises the five table shapes actually used in the weekly reports", () 
   assert.equal(demands.kind, "demands");
 });
 
+test("department adoption counts effective users, never headcount", () => {
+  const table = classifyTable([["部门", "在册人数", "有效使用者", "业务 Run"], ["A", "49", "4", "48"]]);
+  assert.equal(table.kind, "departments");
+  assert.equal(table.roles.people.index, 2);
+  assert.equal(classifyTable([["部门", "在册人数"], ["A", "49"]]).kind, null);
+});
+
 test("does not mistake per-user rankings or change logs for department summaries", () => {
   // 逐人明细表带部门列，但不是部门汇总
   assert.equal(classifyTable([["名次", "用户", "部门", "有效条数", "占比"], ["1", "杨高峰", "五金部", "78", "28.3%"]]).kind, "people");

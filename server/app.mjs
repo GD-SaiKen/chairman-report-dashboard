@@ -4,6 +4,7 @@ import { json, sendError } from "./import/http.mjs";
 import { createImportRoutes } from "./import/routes.mjs";
 import { FileImportStore } from "./import/store.mjs";
 import { serveStaticFile } from "./static-files.mjs";
+import { dailyRoutes } from "./daily.mjs";
 
 export function createRequestHandler(options = {}) {
   const config = options.config || createImportConfig(options);
@@ -15,12 +16,16 @@ export function createRequestHandler(options = {}) {
   return async (req, res) => {
     try {
       const url = new URL(req.url || "/", "http://localhost");
+      if (url.pathname === "/api/daily" || url.pathname.startsWith("/api/daily/")) {
+        await dailyRoutes(req, res, url, config);
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/import/health") {
         json(res, 200, { ok: true, service: "html-import" });
         return;
       }
       if (await routes(req, res, url)) return;
-      if (await serveStaticFile(req, res, config.root)) return;
+      if (await serveStaticFile(req, res, config.root, config.storageRoot)) return;
       json(res, 404, { error: { code: "NOT_FOUND", message: "资源不存在" } });
     } catch (error) {
       sendError(res, error);

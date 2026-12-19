@@ -5,6 +5,7 @@ export function createImportConfig(overrides = {}) {
   const storageRoot = overrides.storageRoot || process.env.AI_COCKPIT_STORAGE || join(root, ".local-data", "import-storage");
   return {
     root,
+    dailyToken: overrides.dailyToken ?? process.env.DAILY_PUBLISH_TOKEN,
     storageRoot: resolve(storageRoot),
     maxFileBytes: Number(process.env.IMPORT_MAX_FILE_BYTES || 10 * 1024 * 1024),
     maxPeriodBytes: Number(process.env.IMPORT_MAX_PERIOD_BYTES || 40 * 1024 * 1024),

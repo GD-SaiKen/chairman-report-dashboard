@@ -418,8 +418,9 @@
 }
 
 .digest-hero h1 {
-  max-width: 22ch;
-  font-size: clamp(29px, 3.2vw, 48px);
+  max-width: 20em;
+  text-wrap: balance;
+  font-size: clamp(26px, 2.6vw, 38px);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.035em;

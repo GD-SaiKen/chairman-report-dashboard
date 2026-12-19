@@ -385,6 +385,7 @@ function buildReport(report) {
     window: report.window ?? UNKNOWN,
     localPath: report.localPath ?? UNKNOWN,
     onlineUrl: report.onlineUrl ?? UNKNOWN,
+    ...(report.sourceMetrics ? {sourceMetrics: report.sourceMetrics} : {}),
   };
 }
 
