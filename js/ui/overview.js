@@ -1,7 +1,7 @@
 import { section, panel, kpi, bar, fmt, fmtM, pct, linkButton, h } from "./shared.js";
 
 function displayAsOf(value) {
-  if (!value) return "—";
+  if (!value) return "未提供";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
 }
@@ -61,7 +61,7 @@ export function renderOverview(snapshot) {
     ), sourceLine ? h("p", { class: "dash-source", text: `核对来源：${sourceLine}` }) : null),
     section("专题数据", "需要进一步核对时，进入对应专题", h("div", { class: "digest-topics" },
       panel(reported.effectiveUsers != null ? "各部门有效使用者" : "部门采用", hasDepartments ? `${departments.length} 个部门` : "本期未提供", hasDepartments ? h("div", { class: "dash-bars" }, departments.slice(0, 6).map((item) => bar(item.activeUsers || 0, maxUsers, item.name))) : h("p", { class: "dash-hint", text: "本期报告未按部门拆分使用情况" }), linkButton("departments", "查看部门")),
-      panel("需求机会", `${hasReusable ? fmt(overview.demandFunnel?.opportunities) : "—"} 个可复用机会`, h("p", { class: "dash-hint", text: hasStages ? `${fmt(funnel.delivered)} 项已交付 · ${fmt(funnel.reused)} 项已复用` : "报告未提供需求的分阶段状态" }), linkButton("demands", "查看需求")),
+      panel("需求机会", hasReusable && overview.demandFunnel?.opportunities != null ? `${fmt(overview.demandFunnel.opportunities)} 个可复用机会` : "", h("p", { class: "dash-hint", text: hasStages ? `${fmt(funnel.delivered)} 项已交付 · ${fmt(funnel.reused)} 项已复用` : "报告未提供需求的分阶段状态" }), linkButton("demands", "查看需求")),
       panel("能力与 Token", `${fmt(capabilities.active)} 项能力活跃`, h("p", { class: "dash-hint", text: `${pct(capabilities.successRate)} 成功率 · ${fmtM(tokens.effective)} 有效 Token` }), linkButton("capabilities", "查看能力"), linkButton("tokens", "查看 Token")),
       panel("AI 前沿雷达", hasRadar ? `${radar.length} 条已审核` : "本期未提供", h("p", { class: "dash-hint", text: hasRadar ? "仅展示经信息部审核的候选" : "本期周报没有前沿雷达章节" }), linkButton("radar", "查看雷达"))
     )),

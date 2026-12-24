@@ -13,7 +13,12 @@ export function renderBrand(site) {
   return h("div", { class: "brand" }, h("a", { class: "brand__mark", href: "#overview", "aria-label": "回到公司总览" }, icon("layout-dashboard")), h("div", null, h("p", { class: "brand__title", text: site.title }), h("p", { class: "brand__sub", text: site.subtitle })));
 }
 
-export function renderNav(route) {
+export function renderNav(route, briefs) {
+  if (briefs?.length) return h("nav", { class:"nav", "aria-label":"周报与原文" },
+    h("a", {class:"nav__link is-active", href:"#overview"}, icon("layout-dashboard"), "周报汇总"),
+    h("p", {class:"nav__label", text:"本期原文"}),
+    briefs.map(b => h("a", {class:"nav__link", href:b.path}, icon("file-text"), b.title)),
+    h("a", {class:"nav__link", href:"daily/"}, icon("list-checks"), "开发日报归档"));
   return h("nav", { class: "nav", "aria-label": "报告与专题" }, h("p", { class: "nav__label", text: "信息部报告" }), ...NAV.map(([id, label, iconName]) => h("a", { class: `nav__link ${route === id ? "is-active" : ""}`, href: `#${id}`, "data-route": id, "aria-current": route === id ? "page" : null }, icon(iconName), h("span", { text: label }))));
 }
 

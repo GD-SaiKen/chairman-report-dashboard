@@ -21,19 +21,22 @@ const dayLabel = (date) =>
   }).format(new Date(date));
 const muted = (text) => h("p", { class: "day-muted", text });
 const link = (date) => "?date=" + date;
-const number = (value) => (Number.isFinite(value) ? value.toLocaleString("zh-CN") : "—");
+const number = (value) => value.toLocaleString("zh-CN");
+const metric = (value, unit) => Number.isFinite(value) ? number(value) + unit : "";
+const originalLink = item => item.original
+  ? h("a", {class:"day-open", href:item.original, text:"日报原文 · PDF →"}) : null;
 
-function summary(metrics) {
+function summary(metrics, kind) {
   if (!metrics) return muted("静态 HTML 全文");
   return h(
     "div",
     { class: "day-stats" },
     [
       ["提交", metrics.commits],
-      ["活跃产品", metrics.active],
+      [kind === "static" ? "活跃仓库" : "活跃产品", metrics.active],
       ["提交者", metrics.authors],
       ["变更文件", metrics.files],
-    ].map(([text, value]) => h("div", null, muted(text), h("strong", { text: number(value) }))),
+    ].filter(([,value]) => Number.isFinite(value)).map(([text, value]) => h("div", null, muted(text), h("strong", { text: number(value) }))),
   );
 }
 
@@ -63,19 +66,15 @@ function archive(reports) {
     const rows = reports.filter((r) => r.date.startsWith(month.value));
     mount(
       list,
-      ...rows.map(({ date, metrics }) =>
+      ...rows.map(({ date, metrics, kind }) =>
         h(
           "a",
           { class: "day-row", href: link(date) },
           h("strong", { text: dayLabel(date) }),
           muted(
             metrics
-              ? number(metrics.commits) +
-                  " 次提交 · " +
-                  number(metrics.active) +
-                  " 个产品 · " +
-                  number(metrics.authors) +
-                  " 位提交者"
+              ? [metric(metrics.commits, " 次提交"), metric(metrics.active, kind === "static" ? " 个仓库" : " 个产品"),
+                  metric(metrics.authors, " 位提交者")].filter(Boolean).join(" · ")
               : "静态 HTML 全文",
           ),
           h("span", { text: "查看日报 →" }),
@@ -96,7 +95,9 @@ function archive(reports) {
         h("a", { class: "day-open", href: link(latest.date), text: "阅读日报 →" }),
       ),
       h("h1", { text: dayLabel(latest.date) }),
-      summary(latest.metrics),
+      latest.summary && muted(latest.summary),
+      summary(latest.metrics, latest.kind),
+      originalLink(latest),
     ),
     h("div", { class: "day-line" }, h("h2", { text: "日报归档 · " + reports.length + " 份" }), month),
     list,
@@ -135,11 +136,12 @@ function groupHeading(name, items, total) {
   );
 }
 
-function reader({ report, kind }) {
+function reader(item) {
+  const { report, kind } = item;
   document.title = date + " · 开发日报";
   const title = h("h1", { text: dayLabel(date) });
   if (kind === "static") {
-    mount(main, title, h("iframe", { title: "日报全文", sandbox: "", src: "/api/daily/" + date + "/html" }));
+    mount(main, title, originalLink(item), h("iframe", { title: "日报全文", sandbox: "", src: "/api/daily/" + date + "/html" }));
     return;
   }
   const groups = h("div", { class: "day-groups" });
@@ -187,7 +189,7 @@ function reader({ report, kind }) {
         ),
       ),
     );
-    if (!count) mount(groups, muted(query ? "没有匹配的提交，请更换关键词。" : "当天没有提交。"));
+    if (!count) mount(groups, muted(query ? "没有匹配的提交，请更换关键词。" : "本期统计窗口内没有提交。"));
   }
   search.addEventListener("input", update);
   const m = report.metrics;
@@ -196,11 +198,11 @@ function reader({ report, kind }) {
     h(
       "section",
       { class: "day-panel" },
-      title,
+      h("div",{class:"day-line"},title,originalLink(item)),
       muted([report.window, report.scope, report.generated].filter(Boolean).join(" · ")),
       summary(m),
       muted(
-        ["发布包 " + number(m.releases), "新增文件 " + number(m.newFiles), m.changes].filter(Boolean).join(" · "),
+        [metric(m.releases, " 个发布包"), metric(m.newFiles, " 个新增文件"), m.changes].filter(Boolean).join(" · "),
       ),
     ),
     h("div", { class: "day-tools" }, h("div", { class: "day-tabs" }, tabs), counter, search),

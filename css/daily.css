@@ -50,6 +50,7 @@
 }
 .day-line {
   justify-content: space-between;
+  flex-wrap: wrap;
 }
 .day-panel,
 .day-list,

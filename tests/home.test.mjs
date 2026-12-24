@@ -67,3 +67,26 @@ test("weekly reports still load on a static site without a daily API", async (t)
   assert.match(day.textContent, /暂时无法加载/);
   assert.match(week.textContent, /需求条目0/);
 });
+
+test("selecting a day or topic updates the summary and original together", async t => {
+  const reports = [
+    {date:"2026-01-03", original:"/reports/b.pdf", metrics:{commits:0,repos:20}, summary:"无新增提交"},
+    {date:"2026-01-02", original:"/reports/a.pdf", metrics:{commits:4}, summary:"修复同步"}
+  ];
+  const briefs = ["开发","使用"].map((group,i) => ({
+    group, title:group+"周报", path:"reports/"+i+".html", metrics:[["次数",i]], highlights:[group+"摘要"]
+  }));
+  const [day, week] = await openHome(t, {
+    "/api/daily":{reports}, "data/manifest.json":manifest, "overview.json":{briefs}
+  });
+  assert.match(day.textContent,/提交次数0扫描仓库20无新增提交/);
+  assert.equal(day.querySelector(".edition-read").href, reports[0].original);
+  day.querySelector(".day-trend").querySelector("button").listeners.get("click")();
+  assert.match(day.textContent,/提交次数4修复同步/);
+  assert.equal(day.querySelector(".edition-read").href, reports[1].original);
+  assert.match(week.textContent,/次数0开发摘要/);
+  week.querySelector(".brief-switch").querySelectorAll("button")[1].listeners.get("click")();
+  assert.match(week.textContent,/次数1使用摘要/);
+  assert.equal(week.querySelector(".brief").querySelector("a").getAttribute("href"), briefs[1].path);
+  assert.doesNotMatch(day.textContent + week.textContent,/—|undefined|NaN/);
+});

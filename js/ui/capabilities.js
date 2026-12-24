@@ -7,7 +7,7 @@ const typeLabel = (type) => TYPE_LABELS[type] || "工具";
 export function renderCapabilities(snapshot) {
   const summary = snapshot.capabilities?.summary || snapshot.overview?.capabilities || {};
   const items = snapshot.capabilities?.capabilities || [];
-  const rows = items.map((item) => [typeLabel(item.type), item.name, item.active ? "活跃" : "待修复/未启用", (item.departmentIds || []).join("、"), item.runs, item.successes, item.outputs, item.failureReason || "—"]);
+  const rows = items.map((item) => [typeLabel(item.type), item.name, item.active ? "活跃" : "待修复/未启用", (item.departmentIds || []).join("、"), item.runs, item.successes, item.outputs, item.failureReason || null]);
   // 周报只有「能力调用」，没有 skill/agent 分类：额外把未分类的工具单独计数，
   // 否则 4 条资产会显示成 0 Skills / 0 Agents / 0 自动化
   const tools = items.filter((item) => !item.type).length;

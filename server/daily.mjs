@@ -54,7 +54,7 @@ function invalid(message) {
 }
 
 // 交互版只取数据，绝不在报告站执行上传者的脚本。
-function extractReport(source, date) {
+export function extractReport(source, date) {
   if (!/<\/html\s*>\s*$/i.test(source)) invalid("请等待完整 HTML 日报生成");
   const doc = parse(source);
   const stack = [doc];

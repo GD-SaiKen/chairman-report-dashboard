@@ -1,6 +1,7 @@
 import { h, qs, mount } from "./core/dom.js";
 import { ROUTES } from "./core/dashboard-schema.js";
 import { loadManifest, selectPeriod } from "./core/dashboard-data.js";
+import { briefCard } from "./ui/briefs.js";
 
 const weekLink = (id) => "weekly.html?period=" + encodeURIComponent(id);
 const shanghai = { timeZone: "Asia/Shanghai" };
@@ -43,12 +44,12 @@ async function json(url) {
 function stats(card, values) {
   mount(
     qs(".edition-stats", card),
-    ...values.map(([label, value]) =>
+    ...values.filter(([, value]) => Number.isFinite(value)).map(([label, value]) =>
       h(
         "div",
         null,
         h("dt", { text: label }),
-        h("dd", { text: Number.isFinite(value) ? value.toLocaleString("zh-CN") : "—" }),
+        h("dd", { text: value.toLocaleString("zh-CN") }),
       ),
     ),
   );
@@ -69,21 +70,39 @@ function note(card, text, message, showHistory = false) {
 }
 
 async function daily(card) {
-  const {
-    reports: [latest],
-  } = await json("/api/daily");
+  const { reports } = await json("/api/daily");
+  const [latest] = reports;
   if (!latest) return note(card, "暂无日报", "发布后将自动显示最新一期。");
-  qs(".edition-read", card).href = "daily/?date=" + encodeURIComponent(latest.date);
-  const day = new Intl.DateTimeFormat("zh-CN", { ...shanghai, weekday: "short" }).format(new Date(latest.date));
-  const date = latest.date.replaceAll("-", ".") + "  " + day;
-  if (!latest.metrics) return note(card, date, "本期提供 HTML 全文", true);
-  qs(".edition-date", card).textContent = date;
-  const { commits, active, authors } = latest.metrics;
-  stats(card, [
-    ["提交次数", commits],
-    ["活跃产品", active],
-    ["提交者", authors],
-  ]);
+  const history = reports.filter(r => Number.isFinite(r.metrics?.commits)).slice(0, 8).reverse();
+  const peak = Math.max(1, ...history.map(r => r.metrics.commits));
+  const buttons = history.map(r => h("button", {
+    type: "button", onClick: () => show(r),
+    "aria-label": r.date + "，" + r.metrics.commits + " 次提交",
+  }, h("b", {text:r.metrics.commits}),
+    h("i", {style:{height: (r.metrics.commits / peak * 54) + "px"}}),
+    h("span", {text:r.date.slice(5).replace("-", "/")})));
+  function show(item) {
+    buttons.forEach((button,i) => button.setAttribute("aria-pressed", String(history[i] === item)));
+    const read = qs(".edition-read", card);
+    read.href = item.original || "daily/?date=" + encodeURIComponent(item.date);
+    read.textContent = item.original ? "日报原文 · PDF" : "阅读日报";
+    const day = new Intl.DateTimeFormat("zh-CN", { ...shanghai, weekday: "short" }).format(new Date(item.date));
+    const date = item.date.replaceAll("-", ".") + "  " + day;
+    qs(".day-focus",card).textContent = item.summary || "";
+    if (!item.metrics) return note(card, date, "本期提供 HTML 全文", true);
+    qs(".edition-date", card).textContent = date;
+    const { commits, active, authors, repos, releases } = item.metrics;
+    const extra = commits === 0 && repos != null ? ["扫描仓库", repos]
+      : authors == null ? ["发布包", releases] : ["提交者", authors];
+    stats(card, [
+      ["提交次数", commits],
+      [item.kind === "static" ? "活跃仓库" : "活跃产品", active],
+      extra,
+    ]);
+  }
+  show(latest);
+  if (buttons.length > 1) mount(qs(".day-trend",card),
+    h("p",{text:"各期提交次数 · 选择日期查看摘要"}), h("div",null,buttons));
 }
 
 async function weekly(card) {
@@ -107,7 +126,24 @@ async function weekly(card) {
           .join(" – ")
           .replaceAll("-", ".")
       : period.window;
-  const { report, kpis = {} } = await json(period.files.overview);
+  const { report, kpis = {}, briefs } = await json(period.files.overview);
+  if (briefs?.length) {
+    const host = qs(".edition-stats", card);
+    host.hidden = true;
+    const groups = [...new Set(briefs.map(b => b.group))];
+    const body = h("div", { "aria-live": "polite" });
+    const switches = groups.map(group => h("button", {
+      type: "button", text: group, onClick: () => select(group)
+    }));
+    function select(group) {
+      switches.forEach((el, i) => el.setAttribute("aria-pressed", String(groups[i] === group)));
+      mount(body, ...briefs.filter(b => b.group === group).map(b => briefCard(b, true)));
+    }
+    select(groups[0]);
+    mount(qs(".brief-list", card), groups.length > 1 && h("div", { class: "brief-switch" }, switches), body);
+    qs(".edition-read",card).textContent = "查看周报汇总";
+    return;
+  }
   const source = report?.sourceMetrics || {};
   stats(card, [
     [source.validDemands == null ? "需求条目" : "有效需求", source.validDemands ?? kpis.validDemands],

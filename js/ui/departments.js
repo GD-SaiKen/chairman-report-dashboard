@@ -9,7 +9,7 @@ function sumValues(...values) {
 }
 
 function pair(left, right) {
-  return left == null && right == null ? "—" : `${fmt(left)} / ${fmt(right)}`;
+  return left == null && right == null ? "未提供" : `${fmt(left)} / ${fmt(right)}`;
 }
 
 export function renderDepartments(snapshot, query = {}) {
@@ -40,7 +40,7 @@ function renderDepartmentDetail(department) {
   const num = (value) => (value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
   const activeUsers = num(department.activeUsers);
   const repeatUsers = num(department.repeatUsers);
-  // 复用率只有两个数字都已知时才计算，缺失时显示「—」而不是 0%
+  // 复用率只有两个数字都已知时才计算，缺失时显示「未提供」而不是 0%
   const repeatRate = activeUsers && repeatUsers != null ? repeatUsers / activeUsers : null;
   const capabilities = sumValues(department.activeSkills, department.activeAgents);
 

@@ -116,3 +116,14 @@ test("slugifyId produces ids usable by aria-labelledby", () => {
   // 以数字开头的 id 需要加前缀才能安全用作选择器
   assert.equal(slugifyId("2026 年度"), "s-2026-年度");
 });
+
+test("multi-report snapshots preserve sourced zeros and reject incomplete or external briefs", () => {
+  const brief = {title:"开发周报", path:"reports/dev.html", metrics:[["失败",0]], highlights:["本期无失败"]};
+  const files = buildSnapshotFiles({digest:{headline:"交付进展",highlights:[],watchItems:[]},briefs:[brief]});
+  assert.deepEqual(files.overview.briefs,[brief]);
+  assert.equal(validateSnapshotFiles(files).ok,true);
+  for (const change of [{metrics:[["失败",null]]},{highlights:["—"]},{path:"https://example.org/report"}]) {
+    files.overview.briefs = [{...brief,...change}];
+    assert.equal(validateSnapshotFiles(files).ok,false);
+  }
+});

@@ -10,6 +10,10 @@
 
 站点是零依赖静态站：`npm start` 起 Node 内置服务即可查看；只有导入管理台需要 `busboy` + `parse5`。
 
+## 同期多份周报
+
+同一周期有多份报告时，使用 `overview.digest` 写本期结论，使用 `overview.briefs` 逐份记录来源。每条包含报告名 `title`、站内原文路径 `path`、指标数组 `metrics`（每项为名称和数值组成的二元组）和摘要数组 `highlights`。可用 `group` 设置首页分组，用 `breakdown.title` 和 `breakdown.rows` 设置同一口径的条形图。首页展示每份报告的前三项指标和首条摘要，周报页展示全部内容。日报元数据可提供 `summary` 和站内 PDF 路径 `original`。真实报告、源文件和生成脚本中的私有内容仅存放在本机，管理台单文件导入仍走原有流程。
+
 ## 数据与代码分离
 
 `data/manifest.json`、`data/snapshots/`、`data/curation/` 与 `reports/` 都是**运行期数据**，已在 `.gitignore` 中排除，不随仓库分发。真实周报存档只保存在目标机或本地，GitHub 上只有代码。
@@ -24,7 +28,7 @@ npm start             # → http://localhost:5175
 
 示例数据明确标注为「示例」，不对应任何真实部门、人员或指标，只用于打开页面、跑通渲染与发布链路。目标机**不要**执行 `data:init`：它保留自己的存档，脚本在 `data/manifest.json` 已存在时也会拒绝覆盖（除非显式 `--force`）。
 
-> 周报以叙述与表格为主，规则抽取只能拿到报告里显式列出的内容：拿不到的 KPI 一律留空显示「—」，不补 0。页面上的「需求条目」是报告表格行数，与报告自述的「有效需求」不是同一口径，读数字时以原文为准。
+> 周报以叙述与表格为主，规则抽取只能拿到报告里显式列出的内容：看板省略无依据的指标和整列缺失的数据，保留报告明确给出的 0。页面上的「需求条目」是报告表格行数，与报告自述的「有效需求」不是同一口径，读数字时以原文为准。
 
 
 ---
@@ -305,7 +309,7 @@ ssh -T git@github.com-chairman-report
 
 周报页 `/weekly.html` 提供报告导读和五个专题，涵盖部门 AI 采用、AI 需求机会、Skills & Agents、Token 效率和 AI 前沿雷达。数据由 `data/manifest.json` 按期次加载，专题快照位于 `data/snapshots/{period}/`，`reports/` 保留用于全文回溯。
 
-七个快照文件的结构由 `js/core/snapshot-contract.js` 单点定义：`snapshot:build` 与导入发布两端都只负责归一化输入，产出必然一致。契约的硬规矩是**缺失一律 `null`，绝不补 0**——原始消息数（去重前）这类无法从条目推导的指标留空，页面显示「—」并由质量报告标记，避免管理层把「没数据」读成「真的是 0」。
+七个快照文件的结构由 `js/core/snapshot-contract.js` 单点定义：`snapshot:build` 与导入发布两端都只负责归一化输入，产出必然一致。契约的硬规矩是**缺失一律 `null`，绝不补 0**——原始消息数（去重前）这类无法从条目推导的指标留空，页面省略缺失指标并由质量报告标记，避免管理层把「没数据」读成「真的是 0」。
 
 ### 本地生成与校验
 
@@ -316,7 +320,7 @@ npm run snapshot:build -- --period 2026-01-05 --input .local-data/2026-01-05
 npm start
 ```
 
-原始标准化输入只放在 `.local-data/` 或 `data/inbox/`，不要提交仓库。快照中缺失数字保持 `—`，由质量报告标记为 `warning` / `missing`，不得静默补零。Token 的有效业务消耗、缓存读取、非业务消耗和 aikey 对账口径分开计算，避免重复相加。
+原始标准化输入只放在 `.local-data/` 或 `data/inbox/`，不要提交仓库。快照中缺失数字保持 `null`，由质量报告标记为 `warning` / `missing`，不得静默补零。Token 的有效业务消耗、缓存读取、非业务消耗和 aikey 对账口径分开计算，避免重复相加。
 
 ### 雷达采集
 

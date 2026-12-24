@@ -29,7 +29,7 @@
     </div>
   </header>
   <main class="portal-wrap">
-    <h1>最新报告</h1>
+    <h1>工作概览</h1>
     <div class="editions">
       <section id="day" class="edition" aria-labelledby="day-title">
         <div class="edition-head">
@@ -49,6 +49,8 @@
           <p class="edition-date">正在读取日期…</p>
         </div>
         <dl class="edition-stats" aria-live="polite"></dl>
+        <div class="day-focus"></div>
+        <div class="day-trend"></div>
         <div class="edition-links">
           <a class="edition-read" href="daily/">阅读日报</a>
           <a class="edition-history" href="daily/">日报归档</a>
@@ -71,10 +73,11 @@
             <path class="face" d="M117 17 139 6l22 11-22 11z"/>
             <path class="thin" d="m91 106 54-27m-45 32 54-27m-45 32 25-13"/>
           </svg>
-          <h2 id="week-title">信息部周报</h2>
+          <h2 id="week-title">周报要点</h2>
           <p class="edition-date">正在读取日期…</p>
         </div>
         <dl class="edition-stats" aria-live="polite"></dl>
+        <div class="brief-list"></div>
         <div class="edition-links">
           <a class="edition-read" href="weekly.html">阅读周报</a>
           <select class="edition-history" aria-label="历史周报" hidden><option value="">历史周报</option></select>
