@@ -10,8 +10,7 @@
  * 两端各自把输入归一化后交给它，因此结构必然一致。
  *
  * 核心约定：**缺失一律 null，绝不补 0**。
- * 没有证据的指标输出 null，UI 统一显示「—」；补 0 会让管理层把「没数据」
- * 误读成「真的是 0」。见 README「缺失数字保持 —，不得静默补零」。
+ * 没有证据的指标输出 null，页面省略未知指标，保留原文明确给出的零值。
  */
 
 import { DEMAND_STATES, CAPABILITY_TYPES, RADAR_TYPES, RADAR_DECISIONS, QUALITY_STATES } from "./dashboard-schema.js";
@@ -59,7 +58,7 @@ function countActiveCapabilities(capabilities) {
 function countActiveAgents(capabilities) {
   const agents = capabilities.filter((item) => item.type === "agent");
   // 没有 agent 分类的资产清单，不等于「活跃 Agent 为 0」。周报只报能力调用时，
-  // 这里必须是未知（显示「—」），否则 0 会被读成「一个 agent 都没跑」。
+  // 这里必须是未知，否则 0 会被读成「一个 agent 都没跑」。
   if (!agents.length) return UNKNOWN;
   if (agents.every((item) => item.active == null)) return UNKNOWN;
   return agents.filter((item) => item.active).length;
@@ -115,6 +114,7 @@ function normalizeInput(input = {}) {
     radar: isList(input.radar) ? input.radar.filter(isObject) : UNKNOWN,
     report: isObject(input.report) ? input.report : UNKNOWN,
     digest: isObject(input.digest) ? input.digest : UNKNOWN,
+    briefs: isList(input.briefs) ? input.briefs : [],
     quality: isObject(input.quality) ? input.quality : UNKNOWN,
     radarUpdatedAt: input.radarUpdatedAt ?? UNKNOWN,
     kpiOverrides: isObject(input.kpiOverrides) ? input.kpiOverrides : UNKNOWN,
@@ -385,6 +385,7 @@ function buildReport(report) {
     window: report.window ?? UNKNOWN,
     localPath: report.localPath ?? UNKNOWN,
     onlineUrl: report.onlineUrl ?? UNKNOWN,
+    ...(report.sourceMetrics ? {sourceMetrics: report.sourceMetrics} : {}),
   };
 }
 
@@ -433,6 +434,7 @@ export function buildSnapshotFiles(rawInput = {}) {
       tokens: tokenSummary,
       report: buildReport(input.report),
       digest: input.digest ?? UNKNOWN,
+      ...(input.briefs.length ? { briefs: input.briefs } : {}),
       quality,
     },
     departments: { departments: buildDepartments(input.departments) },
@@ -466,6 +468,16 @@ const CAPABILITY_SUMMARY_KEYS = ["total", "active", "skills", "agents", "automat
 
 function validateOverview(overview, errors) {
   if (!isObject(overview)) { errors.push("overview must be an object"); return; }
+  if (overview.briefs != null) {
+    const text = value => typeof value === "string" && !/^[\s—–-]*$/.test(value);
+    const rows = list => Array.isArray(list) && list.length && list.every(row =>
+      Array.isArray(row) && text(row[0]) && Number.isFinite(row[1]));
+    if (!overview.digest || !Array.isArray(overview.briefs) || !overview.briefs.every(brief =>
+      isObject(brief) && text(brief.title) && /^\/?reports\/(?:[\w-]+\/)*[\w-]+\.html$/.test(brief.path) &&
+      rows(brief.metrics) && Array.isArray(brief.highlights) && brief.highlights.length &&
+      brief.highlights.every(text) && (!brief.breakdown || (text(brief.breakdown.title) && rows(brief.breakdown.rows)))
+    )) errors.push("overview.briefs requires a digest, local reports, numeric metrics and highlights");
+  }
   if (overview.digest != null) {
     const digest = overview.digest;
     if (!isObject(digest) || typeof digest.headline !== "string" || !Array.isArray(digest.highlights) || !Array.isArray(digest.watchItems) || digest.highlights.length > 3 || digest.watchItems.length > 2 || ![...digest.highlights, ...digest.watchItems].every((item) => typeof item === "string")) {

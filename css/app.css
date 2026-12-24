@@ -318,6 +318,27 @@ h3 {
   flex: 1;
 }
 
+.daily-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-md);
+  color: var(--brand-600);
+  background: var(--brand-050);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.daily-entry:hover { background: var(--brand-100); }
+@media (max-width: 600px) {
+  #topbar { gap: var(--sp-1); padding: 0 var(--sp-2); }
+  #period-host { min-width: 0; }
+  #period-host > :not(.field), .daily-entry .icon { display: none; }
+  #period-host .field__select { max-width: 40vw; padding: 0 var(--sp-1); }
+}
+
 .iconbtn {
   display: none; /* 仅移动端出现 */
   width: 44px;
@@ -1080,3 +1101,32 @@ h3 {
     font-size: var(--fs-22);
   }
 }
+.brief-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--sp-5);
+}
+.brief-grid .brief {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 2vw, 28px);
+}
+.brief header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brief h3 { color: var(--ink-900); font-size: 17px; }
+.brief a { color: var(--brand-600); font-size: 14px; white-space: nowrap; }
+.brief dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0;
+  gap: 16px 6px;
+}
+.brief dt { font-size: 13px; color: var(--ink-600); }
+.brief dd { font-size: 25px; font-weight: 650; margin: 0; color: var(--ink-900); }
+.brief .dash-bars { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 20px; }
+.brief .dash-bar-label { white-space: normal; }

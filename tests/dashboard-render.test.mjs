@@ -111,6 +111,18 @@ test("overview leads with report digest and a prominent same-site full report li
   } finally { uninstall(); }
 });
 
+test("weekly overview keeps explicit demand counts separate from extracted table rows", () => {
+  const uninstall = installDom();
+  try {
+    const snapshot = buildImportSnapshot();
+    snapshot.overview.report = { title:"周报", sourceMetrics:{validDemands:544, businessRuns:0} };
+    const html = serialize(renderOverview(snapshot));
+    assert.match(html, /有效需求<\/span><strong[^>]*>544</);
+    assert.match(html, /业务运行<\/span><strong[^>]*>0</);
+    assert.equal(snapshot.demands.demands.length,1);
+  } finally { uninstall(); }
+});
+
 test("overview identifies available data sources without presenting reconciliation as usage", () => {
   const uninstall = installDom();
   try {
@@ -130,7 +142,7 @@ test("renders departments whose numeric fields are absent from the data", () => 
     const html = serialize(renderDepartments(buildRawSnapshot(), {}));
     assert.doesNotMatch(html, /undefined/, "缺字段时不能把 undefined 渲染到页面上");
     assert.doesNotMatch(html, /NaN/, "缺字段时不能把 NaN 渲染到页面上");
-    assert.ok(html.includes("<td>—</td>"), "缺字段应统一显示「—」");
+    assert.doesNotMatch(html, /<td>—<\/td>|新增 \/ 复用/);
   } finally {
     uninstall();
   }
@@ -159,8 +171,7 @@ test("department rows show em dash for unknown numbers and expose the drill-down
   try {
     const snapshot = buildImportSnapshot();
     const html = serialize(renderDepartments(snapshot, {}));
-    // 导入路径下新增/复用人数未知，必须显示「—」而不是 "undefined / undefined"
-    assert.ok(html.includes("<td>—</td>"), "未知的新增/复用人数应显示「—」");
+    assert.doesNotMatch(html, /<td>—<\/td>|新增 \/ 复用/);
     assert.doesNotMatch(html, /undefined \/ undefined/);
     assert.ok(html.includes('href="#departments?department=quality"'), "部门名必须是下钻入口");
 
@@ -194,9 +205,8 @@ test("overview marks missing stage and reusable evidence instead of printing zer
     snapshot.overview.capabilities = { ...snapshot.overview.capabilities, runs: null };
     const html = serialize(renderOverview(snapshot));
     assert.match(html, /报告未提供需求的分阶段状态/);
-    assert.match(html, /— 个可复用机会/);
-    // 能力表没有 agent 分类时，优先说明「没有 Agent 清单」，而不是拿运行次数顶替
-    assert.match(html, /报告未提供 Agent 清单/);
+    assert.doesNotMatch(html, /—|0 个可复用机会/);
+    assert.doesNotMatch(html, /活跃 Agents/);
     // 有 Agent 数但缺运行次数时，才退回到「运行次数未提供」
     const withAgents = { ...snapshot, overview: { ...snapshot.overview, kpis: { ...snapshot.overview.kpis, activeAgents: 3 }, capabilities: { ...snapshot.overview.capabilities, runs: null } } };
     assert.match(serialize(renderOverview(withAgents)), /运行次数未提供/);

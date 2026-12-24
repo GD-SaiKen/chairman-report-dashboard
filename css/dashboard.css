@@ -200,6 +200,7 @@
 }
 
 .dash-bar-fill {
+  display: block;
   height: 100%;
   background: var(--brand-500);
   border-radius: inherit;
@@ -418,8 +419,9 @@
 }
 
 .digest-hero h1 {
-  max-width: 22ch;
-  font-size: clamp(29px, 3.2vw, 48px);
+  max-width: 20em;
+  text-wrap: balance;
+  font-size: clamp(26px, 2.6vw, 38px);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.035em;
@@ -631,3 +633,17 @@
     margin-top: 36px;
   }
 }
+
+.brief-grid .dash-bar-row { grid-template-columns: minmax(88px, 40%) 1fr auto; margin: 6px 0; }
+.brief-grid .dash-bar-label { white-space: normal; }
+.brief-grid .brief dd { font-size: clamp(19px, 2vw, 25px); }
+.brief-page { width: 100%; padding: 0; }
+.brief-page .digest-hero { padding: 12px 0 20px; }
+.brief-page .digest-hero h1 { max-width: none; font-size: clamp(23px, 2.1vw, 32px); letter-spacing: 0; }
+.brief-page .hero__sub { max-width: none; margin: 0; }
+.brief-page > .dash-section { margin-top: 22px; }
+.brief-page .digest-list li { font-size: 14px; padding: 10px 0 10px 26px; }
+.brief-page .digest-list li::before { top: 13px; }
+.brief-page .dash-bar-fill { min-width: 0; }
+.nav__label { font-size: var(--fs-12); color: var(--ink-600); margin: 16px 12px 4px; }
+#period-host { display: flex; align-items: center; gap: 12px; }

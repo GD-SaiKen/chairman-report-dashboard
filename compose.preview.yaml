@@ -1,0 +1,35 @@
+name: chairman-report-preview
+services:
+  dashboard:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    user: node
+    read_only: true
+    command: ["node", "server.mjs"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5175"
+      AI_COCKPIT_STORAGE: /preview
+    ports:
+      - "127.0.0.1:5175:5175"
+    volumes:
+      - ./package.json:/app/package.json:ro
+      - ./node_modules:/app/node_modules:ro
+      - ./server.mjs:/app/server.mjs:ro
+      - ./server:/app/server:ro
+      - ./index.html:/app/index.html:ro
+      - ./weekly.html:/app/weekly.html:ro
+      - ./css:/app/css:ro
+      - ./js:/app/js:ro
+      - ./daily:/app/daily:ro
+      - ./data/manifest.json:/app/data/manifest.json:ro
+      - ./data/snapshots:/app/data/snapshots:ro
+      - ./reports:/app/reports:ro
+      - ./.local-data/import-storage/daily:/preview/daily:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5175/api/daily').then(async r => { if (!r.ok || !Array.isArray((await r.json()).reports)) process.exit(1) })"]
+      interval: 20s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3

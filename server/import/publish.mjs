@@ -10,6 +10,31 @@ const writeJson = (path, value) => writeFile(path, `${JSON.stringify(value, null
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const dateOnly = (iso) => String(iso).slice(0, 10);
 
+// 表格抽取的行数与原文声明的总量分别保存。相同口径出现冲突时不自动选值。
+function readSourceMetrics(document) {
+  const names = new Map([
+    ["demand.valid_count", "validDemands"],
+    ["usage.business_runs", "businessRuns"],
+    ["usage.active_departments", "activeDepartments"],
+    ["usage.business_active_users", "activeUsers"],
+    ["usage.effective_users", "effectiveUsers"],
+  ]);
+  const counts = new Map();
+  function visit(node) {
+    const attrs = node.attrs || [];
+    const key = names.get(attrs.find(a => a.name === "data-metric")?.value);
+    const value = attrs.find(a => a.name === "data-value")?.value.trim();
+    if (key && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
+      if (!counts.has(key)) counts.set(key, new Set());
+      counts.get(key).add(Number(value));
+    }
+    for (const child of node.childNodes || []) visit(child);
+  }
+  visit(document);
+  const entries = [...counts].filter(([, values]) => values.size === 1);
+  return entries.length ? Object.fromEntries(entries.map(([key, values]) => [key, [...values][0]])) : undefined;
+}
+
 /**
  * 草稿 → 快照文件集，结构与 scripts/build-snapshot.mjs 完全一致。
  * @param {Object} draft
@@ -54,14 +79,16 @@ export async function publishDraft({ periodId, draft, root, storageRoot, actor }
   const generatedAt = new Date().toISOString();
   const primary = (draft.files || []).find((file) => file.reportType === "info-weekly") || (draft.files || []).find((file) => file.publishOriginal);
   let reportHtml = null;
+  let sourceMetrics;
   const reportPath = primary ? `reports/${periodId}-${releaseId}/index.html` : null;
   if (primary) {
     const source = await readFile(resolve(storageRoot, "uploads", periodId, "files", `${primary.fileId}.html`), "utf8");
     const cleaned = sanitizeHtml(source);
     assertStandaloneHtml(cleaned.document, cleaned.html);
-    reportHtml = cleaned.html.replace(/<\/body>/i, '<a class="report-return" href="../../index.html">← 返回导读</a><style>.report-return{position:fixed;z-index:9999;left:16px;bottom:16px;padding:12px 18px;background:#2e5bc4;color:white!important;text-decoration:none;border-radius:4px;font:600 14px system-ui;box-shadow:0 4px 16px #17203333}@media print{.report-return{display:none}}</style></body>');
+    sourceMetrics = readSourceMetrics(cleaned.document);
+    reportHtml = cleaned.html.replace(/<\/body>/i, `<a class="report-return" href="../../weekly.html?period=${encodeURIComponent(periodId)}">← 返回导读</a><style>.report-return{position:fixed;z-index:9999;left:16px;bottom:16px;padding:12px 18px;background:#2e5bc4;color:white!important;text-decoration:none;border-radius:4px;font:600 14px system-ui;box-shadow:0 4px 16px #17203333}@media print{.report-return{display:none}}</style></body>`);
   }
-  const snapshot = snapshotFromDraft(draft, { generatedAt, radarUpdatedAt: dateOnly(generatedAt), report: primary ? { title: primary.title, window: draft.period.window, localPath: reportPath, onlineUrl: null } : undefined });
+  const snapshot = snapshotFromDraft(draft, { generatedAt, radarUpdatedAt: dateOnly(generatedAt), report: primary ? { title: primary.title, window: draft.period.window, localPath: reportPath, onlineUrl: null, sourceMetrics } : undefined });
 
   // 发布前强制契约校验：宁可发布失败，也不让半份快照落盘
   const checked = validateSnapshotFiles(snapshot);

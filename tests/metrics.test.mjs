@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import records from "./fixtures/activity-records.json" with { type: "json" };
 import { summarizeAdoption, summarizeDemandFunnel, summarizeCapabilities, summarizeTokens } from "../js/core/metrics.js";
 
+test("run counts alone do not imply a zero success rate", () => {
+  const result = summarizeCapabilities([{ runs: 65, successes: null, failures: null }]);
+  assert.equal(result.runs, 65);
+  assert.equal(result.successRate, null);
+  assert.equal(result.failures, null);
+});
+
 test("repeat user requires two dates or two sessions", () => {
   const result = summarizeAdoption(records, { start: "2026-10-12", end: "2026-10-17" });
   assert.equal(result.activeUsers, 3);

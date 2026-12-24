@@ -1,0 +1,87 @@
+name: chairman-report
+
+x-dashboard: &dashboard
+  image: chairman-report-dashboard:local
+  build:
+    context: .
+    target: dashboard
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  initialize:
+    <<: *dashboard
+    network_mode: none
+    command: ["node", "/opt/docker-init.mjs"]
+    volumes:
+      - runtime:/runtime
+      - ./.local-data/docker:/config
+
+  dashboard:
+    <<: *dashboard
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5175"
+      AI_COCKPIT_STORAGE: /runtime/storage
+      AI_COCKPIT_ORIGIN: http://127.0.0.1:5175
+    ports:
+      - "127.0.0.1:5175:5175"
+    volumes:
+      - runtime:/runtime
+      - ./.local-data/docker:/config:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5175/api/daily').then(async r=>{if(!r.ok||!Array.isArray((await r.json()).reports))process.exit(1)})"]
+      interval: 30s
+      start_period: 15s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+
+  mcp:
+    image: chairman-report-mcp:local
+    build:
+      context: .
+      target: mcp
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      dashboard:
+        condition: service_healthy
+    environment:
+      DAILY_BASE_URL: http://dashboard:5175
+      DAILY_PUBLIC_URL: http://127.0.0.1:5175
+      DAILY_REPORT_DIR: /inbox
+    ports:
+      - "127.0.0.1:5176:5176"
+    volumes:
+      - ./.local-data/docker:/config:ro
+      - type: bind
+        source: ${WORKBUDDY_REPORT_DIR:-${USERPROFILE:-${HOME}}/deepseek-harness/reports}
+        target: /inbox
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5176/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      start_period: 15s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+
+  checks:
+    profiles: [test]
+    build:
+      context: .
+      target: checks
+    network_mode: none
+
+volumes:
+  runtime:

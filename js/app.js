@@ -12,6 +12,7 @@ import { parseRoute, routeQuery, subscribeRoute } from "./core/router.js";
 import { h, qs, mount, icon, isCompact } from "./core/dom.js";
 import { renderBrand, renderNav, renderSidebarFoot, selectField } from "./ui/shell.js";
 import { renderOverview } from "./ui/overview.js";
+import { renderBriefs } from "./ui/briefs.js";
 import { renderDepartments } from "./ui/departments.js";
 import { renderDemands } from "./ui/demands.js";
 import { renderCapabilities } from "./ui/capabilities.js";
@@ -97,15 +98,19 @@ function renderReady(state) {
 
   /* 顶栏：面包屑 + 期次下拉 */
   refs.crumb.textContent = period.label;
-  refs.periodHost.replaceChildren(selectField(manifest, period.id), qualityBadge(quality));
+  const sourceCount = snapshot.overview?.briefs?.length;
+  const status = () => sourceCount && quality.status === "ok"
+    ? h("span", { class: "quality", text: `本期收录 ${sourceCount} 份原文` })
+    : qualityBadge(quality);
+  refs.periodHost.replaceChildren(selectField(manifest, period.id), status());
   qs("#period-select").addEventListener("change", onPeriodChange);
 
   /* 侧栏：品牌 / 锚点 / 报告入口 */
   mount(
     refs.sidebar,
-    renderBrand(manifest.site),
-    renderNav(state.route),
-    renderSidebarFoot(period, qualityBadge(quality))
+    renderBrand({title:"信息部周报", subtitle:"周报导读与专题数据"}),
+    renderNav(state.route, snapshot.overview?.briefs),
+    renderSidebarFoot(period, status())
   );
 
   /* 主区：结论条 → 仪表带 → 三块区 → 两扇门 */
@@ -118,6 +123,7 @@ function renderReady(state) {
 }
 
 function renderRoute(route, snapshot, query) {
+  if (snapshot.overview?.briefs?.length) return renderBriefs(snapshot);
   if (route === "departments") return renderDepartments(snapshot, query);
   if (route === "demands") return renderDemands(snapshot, query);
   if (route === "capabilities") return renderCapabilities(snapshot, query);
@@ -239,6 +245,9 @@ function onPeriodChange(event) {
   const manifest = store.get().manifest;
   const next = manifest?.periods.find((p) => p.id === nextId);
   if (!next) return;
+  const url = new URL(location.href);
+  url.searchParams.set("period", nextId);
+  history.replaceState(null, "", url);
 
   try {
     localStorage.setItem(STORAGE.period, nextId);
@@ -367,6 +376,8 @@ function bindOnce() {
 }
 
 function readSavedPeriod(manifest) {
+  const specified = new URLSearchParams(location.search).get("period");
+  if (manifest.periods.some(p => p.id === specified)) return specified;
   let saved = null;
   try {
     saved = localStorage.getItem(STORAGE.period);

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "chairman-daily": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "--env-file=C:\\Users\\ch\\.config\\chairman-daily.env",
+        "F:\\local-code\\chairman-report-dashboard\\mcp\\server.mjs"
+      ],
+      "env": {
+        "DAILY_REPORT_DIR": "C:\\Users\\ch\\deepseek-harness\\reports",
+        "DAILY_BASE_URL": "https://report.globalsino.com.cn"
+      },
+      "disabled": false
+    }
+  }
+}
