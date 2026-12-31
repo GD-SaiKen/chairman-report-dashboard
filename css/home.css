@@ -229,6 +229,8 @@ main.portal-wrap {
 }
 .edition-read {
   justify-content: space-between;
+  white-space: nowrap;
+  min-width: max-content;
   padding: 0 var(--sp-5);
   border-radius: 10px;
   color: var(--surface);
@@ -265,6 +267,15 @@ main.portal-wrap {
 select.edition-history {
   width: 6em;
   font-family: inherit;
+}
+@media (min-width: 831px) and (max-height: 840px) {
+  main.portal-wrap { padding-top: 22px; }
+  .portal h1 { margin-bottom: 16px; font-size: 28px; }
+  .edition { padding-block: 24px; }
+  .edition-head { min-height: 96px; }
+  .edition-stats { margin-block: 18px 22px; }
+  .brief-list .brief { padding-block: 12px; }
+  .day-trend { margin-block: 16px; }
 }
 @media (max-width: 830px) {
   .portal-wrap {

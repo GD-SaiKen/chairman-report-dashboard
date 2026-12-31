@@ -4,6 +4,17 @@ import { readFile } from "node:fs/promises";
 import { parse } from "parse5";
 import { SNAPSHOT_FILE_KEYS } from "../js/core/dashboard-schema.js";
 import { installDom } from "./helpers/dom-stub.mjs";
+import { archivedPdf, dailyLink } from "../js/core/daily-links.js";
+
+test("HTML is primary for each date and only local PDFs are linked from the archive", () => {
+  const item = { date: "2026-01-02", original: "/reports/editions/day.pdf" };
+  assert.equal(dailyLink(item, true), "?date=2026-01-02");
+  assert.equal(archivedPdf(item), item.original);
+  assert.equal(archivedPdf({}), null);
+  assert.equal(archivedPdf({ original: "https://example.org/day.pdf" }), null);
+  assert.equal(dailyLink({ ...item, htmlPath: item.original }), "daily/?date=2026-01-02");
+  assert.equal(dailyLink({ ...item, htmlPath: "/reports/editions/day.html" }, true), "/reports/editions/day.html");
+});
 
 async function openHome(t, responses) {
   const restore = installDom();
@@ -70,7 +81,7 @@ test("weekly reports still load on a static site without a daily API", async (t)
 
 test("selecting a day or topic updates the summary and original together", async t => {
   const reports = [
-    {date:"2026-01-03", original:"/reports/b.pdf", metrics:{commits:0,repos:20}, summary:"无新增提交"},
+    {date:"2026-01-03", htmlPath:"/reports/b.html", original:"/reports/b.pdf", metrics:{commits:0,repos:20}, summary:"无新增提交"},
     {date:"2026-01-02", original:"/reports/a.pdf", metrics:{commits:4}, summary:"修复同步"}
   ];
   const briefs = ["开发","使用"].map((group,i) => ({
@@ -80,10 +91,10 @@ test("selecting a day or topic updates the summary and original together", async
     "/api/daily":{reports}, "data/manifest.json":manifest, "overview.json":{briefs}
   });
   assert.match(day.textContent,/提交次数0扫描仓库20无新增提交/);
-  assert.equal(day.querySelector(".edition-read").href, reports[0].original);
+  assert.equal(day.querySelector(".edition-read").href, reports[0].htmlPath);
   day.querySelector(".day-trend").querySelector("button").listeners.get("click")();
   assert.match(day.textContent,/提交次数4修复同步/);
-  assert.equal(day.querySelector(".edition-read").href, reports[1].original);
+  assert.equal(day.querySelector(".edition-read").href, "daily/?date=2026-01-02");
   assert.match(week.textContent,/次数0开发摘要/);
   week.querySelector(".brief-switch").querySelectorAll("button")[1].listeners.get("click")();
   assert.match(week.textContent,/次数1使用摘要/);

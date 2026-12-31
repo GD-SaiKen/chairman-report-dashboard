@@ -1,4 +1,5 @@
 import { h, mount, qs } from "../js/core/dom.js";
+import { archivedPdf, dailyLink } from "../js/core/daily-links.js";
 
 const main = qs("#main");
 const date = new URLSearchParams(location.search).get("date");
@@ -20,11 +21,8 @@ const dayLabel = (date) =>
     timeZone: "Asia/Shanghai",
   }).format(new Date(date));
 const muted = (text) => h("p", { class: "day-muted", text });
-const link = (date) => "?date=" + date;
 const number = (value) => value.toLocaleString("zh-CN");
 const metric = (value, unit) => Number.isFinite(value) ? number(value) + unit : "";
-const originalLink = item => item.original
-  ? h("a", {class:"day-open", href:item.original, text:"日报原文 · PDF →"}) : null;
 
 function summary(metrics, kind) {
   if (!metrics) return muted("静态 HTML 全文");
@@ -66,20 +64,25 @@ function archive(reports) {
     const rows = reports.filter((r) => r.date.startsWith(month.value));
     mount(
       list,
-      ...rows.map(({ date, metrics, kind }) =>
-        h(
-          "a",
-          { class: "day-row", href: link(date) },
-          h("strong", { text: dayLabel(date) }),
-          muted(
-            metrics
-              ? [metric(metrics.commits, " 次提交"), metric(metrics.active, kind === "static" ? " 个仓库" : " 个产品"),
-                  metric(metrics.authors, " 位提交者")].filter(Boolean).join(" · ")
-              : "静态 HTML 全文",
+      ...rows.map(item => {
+        const { date, metrics, kind } = item;
+        const pdf = archivedPdf(item);
+        return h(
+          "div",
+          { class: "day-row" },
+          h("a", { class: "day-read", href: dailyLink(item, true) },
+            h("strong", { text: dayLabel(date) }),
+            muted(
+              metrics
+                ? [metric(metrics.commits, " 次提交"), metric(metrics.active, kind === "static" ? " 个仓库" : " 个产品"),
+                    metric(metrics.authors, " 位提交者")].filter(Boolean).join(" · ")
+                : "静态 HTML 全文",
+            ),
+            h("span", { text: "阅读 HTML →" }),
           ),
-          h("span", { text: "查看日报 →" }),
-        ),
-      ),
+          pdf && h("a", { class: "day-pdf", href: pdf, text: "PDF", "aria-label": date + " 日报 PDF" }),
+        );
+      }),
     );
   }
   month.addEventListener("change", showMonth);
@@ -92,12 +95,11 @@ function archive(reports) {
         "div",
         { class: "day-line" },
         h("span", { class: "day-label", text: "最新日报" }),
-        h("a", { class: "day-open", href: link(latest.date), text: "阅读日报 →" }),
+        h("a", { class: "day-open", href: dailyLink(latest, true), text: "阅读日报 →" }),
       ),
       h("h1", { text: dayLabel(latest.date) }),
       latest.summary && muted(latest.summary),
       summary(latest.metrics, latest.kind),
-      originalLink(latest),
     ),
     h("div", { class: "day-line" }, h("h2", { text: "日报归档 · " + reports.length + " 份" }), month),
     list,
@@ -141,7 +143,7 @@ function reader(item) {
   document.title = date + " · 开发日报";
   const title = h("h1", { text: dayLabel(date) });
   if (kind === "static") {
-    mount(main, title, originalLink(item), h("iframe", { title: "日报全文", sandbox: "", src: "/api/daily/" + date + "/html" }));
+    mount(main, title, h("iframe", { title: "日报全文", sandbox: "", src: "/api/daily/" + date + "/html" }));
     return;
   }
   const groups = h("div", { class: "day-groups" });
@@ -198,7 +200,7 @@ function reader(item) {
     h(
       "section",
       { class: "day-panel" },
-      h("div",{class:"day-line"},title,originalLink(item)),
+      title,
       muted([report.window, report.scope, report.generated].filter(Boolean).join(" · ")),
       summary(m),
       muted(

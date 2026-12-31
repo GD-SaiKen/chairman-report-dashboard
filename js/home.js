@@ -2,6 +2,7 @@ import { h, qs, mount } from "./core/dom.js";
 import { ROUTES } from "./core/dashboard-schema.js";
 import { loadManifest, selectPeriod } from "./core/dashboard-data.js";
 import { briefCard } from "./ui/briefs.js";
+import { dailyLink } from "./core/daily-links.js";
 
 const weekLink = (id) => "weekly.html?period=" + encodeURIComponent(id);
 const shanghai = { timeZone: "Asia/Shanghai" };
@@ -84,8 +85,7 @@ async function daily(card) {
   function show(item) {
     buttons.forEach((button,i) => button.setAttribute("aria-pressed", String(history[i] === item)));
     const read = qs(".edition-read", card);
-    read.href = item.original || "daily/?date=" + encodeURIComponent(item.date);
-    read.textContent = item.original ? "日报原文 · PDF" : "阅读日报";
+    read.href = dailyLink(item);
     const day = new Intl.DateTimeFormat("zh-CN", { ...shanghai, weekday: "short" }).format(new Date(item.date));
     const date = item.date.replaceAll("-", ".") + "  " + day;
     qs(".day-focus",card).textContent = item.summary || "";

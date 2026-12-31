@@ -12,7 +12,7 @@
 
 ## 同期多份周报
 
-同一周期有多份报告时，使用 `overview.digest` 写本期结论，使用 `overview.briefs` 逐份记录来源。每条包含报告名 `title`、站内原文路径 `path`、指标数组 `metrics`（每项为名称和数值组成的二元组）和摘要数组 `highlights`。可用 `group` 设置首页分组，用 `breakdown.title` 和 `breakdown.rows` 设置同一口径的条形图。首页展示每份报告的前三项指标和首条摘要，周报页展示全部内容。日报元数据可提供 `summary` 和站内 PDF 路径 `original`。真实报告、源文件和生成脚本中的私有内容仅存放在本机，管理台单文件导入仍走原有流程。
+同一周期有多份报告时，使用 `overview.digest` 写本期结论，使用 `overview.briefs` 逐份记录来源。每条包含报告名 `title`、站内原文路径 `path`、指标数组 `metrics`（每项为名称和数值组成的二元组）和摘要数组 `highlights`。可用 `group` 设置首页分组，用 `breakdown.title` 和 `breakdown.rows` 设置同一口径的条形图。首页展示每份报告的前三项指标和首条摘要，周报页展示全部内容。日报元数据可提供 `summary`、经核对的站内 HTML 原文路径 `htmlPath`（如 `/reports/editions/YYYY-MM-DD.html`）和 PDF 路径 `original`。首页和归档优先打开 HTML 原文，缺少原文时进入该日期的站内阅读器。PDF 只在归档列表按日期提供。真实报告、源文件和生成脚本中的私有内容仅存放在本机，管理台单文件导入仍走原有流程。
 
 ## 数据与代码分离
 
