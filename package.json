@@ -1,6 +1,6 @@
 {
   "name": "chairman-report-dashboard",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "信息部与 Hermes 项目报告的一屏判断面板（零依赖静态站点）",
